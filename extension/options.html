@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Real MRP — settings</title>
+    <link rel="stylesheet" href="popup.css" />
+    <style>
+      body { width: auto; max-width: 640px; margin: 0 auto; padding: 24px 20px 60px; }
+      h1 { font-size: 20px; margin: 0 0 4px; }
+      h2 { font-size: 14px; margin: 24px 0 8px; }
+      label { display: block; margin: 12px 0 4px; font-weight: 600; }
+      input[type="text"], input[type="number"] {
+        width: 100%; padding: 7px 9px; border: 1px solid var(--line);
+        border-radius: 6px; background: var(--bg); color: var(--ink); font: inherit;
+      }
+      input[type="number"] { width: 100px; }
+      .row { display: flex; align-items: center; gap: 8px; margin: 12px 0; }
+      .row label { margin: 0; font-weight: 400; }
+      button {
+        font: inherit; padding: 7px 14px; border-radius: 6px;
+        border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer;
+      }
+      button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+      ul { padding-left: 18px; }
+      li { margin-bottom: 6px; }
+      .status { margin-left: 10px; font-size: 12px; }
+      .hint { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
+    </style>
+  </head>
+  <body>
+    <h1>Real MRP</h1>
+    <p class="muted">Price history for the things you were going to buy anyway.</p>
+
+    <h2>What this extension records</h2>
+    <div class="panel">
+      <p style="margin-top: 0">
+        When you open a product page on Flipkart, Myntra or Amazon.in, it sends
+        <strong>one snapshot</strong> to the tracker you point it at below:
+      </p>
+      <ul>
+        <li>the retailer's own product id, and the product's title and category</li>
+        <li>the asking price and the struck-through MRP, if the page shows one</li>
+        <li>the product page's address, with tracking parameters removed</li>
+        <li>the time it was read, and a random id generated on install</li>
+      </ul>
+      <p>It does not record, and has no way to reach:</p>
+      <ul>
+        <li>your name, email, account, orders, addresses or payment details</li>
+        <li>any page that is not a product page on those three sites</li>
+        <li>your browsing history, searches, cookies or anything you type</li>
+      </ul>
+      <p style="margin-bottom: 0">
+        The random install id exists so the server can slow down one misbehaving
+        copy of the extension without affecting everyone else. It identifies a
+        browser profile, not a person, and clearing local data below replaces it.
+      </p>
+    </div>
+
+    <h2>Where snapshots go</h2>
+    <label for="apiBase">Tracker API address</label>
+    <input type="text" id="apiBase" placeholder="http://localhost:8000" spellcheck="false" />
+    <p class="hint">
+      Your own backend. Anything other than localhost needs permission to send
+      requests there, which is asked for when you save.
+    </p>
+
+    <label for="dashboardUrl">Dashboard address</label>
+    <input type="text" id="dashboardUrl" placeholder="http://localhost:5173" spellcheck="false" />
+    <p class="hint">Opened by the “Dashboard” link in the popup.</p>
+
+    <label for="dedupeHours">Log the same product at most once every</label>
+    <div class="row">
+      <input type="number" id="dedupeHours" min="1" max="168" step="1" />
+      <label for="dedupeHours">hours</label>
+    </div>
+
+    <div class="row">
+      <input type="checkbox" id="enabled" />
+      <label for="enabled">Record prices while I shop</label>
+    </div>
+
+    <div class="row">
+      <button class="primary" id="save">Save</button>
+      <button id="clear">Clear all local data</button>
+      <span class="status muted" id="status"></span>
+    </div>
+
+    <script src="options.js"></script>
+  </body>
+</html>

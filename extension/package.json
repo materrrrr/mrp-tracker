@@ -1,0 +1,13 @@
+{
+  "name": "real-mrp-extension",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Manifest V3 extension that logs product prices from Indian retail pages you visit.",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\"",
+    "icons": "python3 icons/make-icons.py"
+  },
+  "devDependencies": {
+    "jsdom": "^30.0.1"
+  }
+}

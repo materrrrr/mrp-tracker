@@ -1,0 +1,29 @@
+<!doctype html>
+<!--
+  Amazon.in buybox. The .a-price / .a-offscreen pairing has outlived several
+  redesigns: the visible price is split across spans and .a-offscreen carries
+  the whole amount for screen readers.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+  </head>
+  <body>
+    <span id="productTitle">Apple iPhone 15 (128 GB) - Black</span>
+    <input type="hidden" id="ASIN" name="ASIN" value="B0CHX1W1XY" />
+    <div id="corePriceDisplay_desktop_feature_div">
+      <div class="a-section">
+        <span class="a-price priceToPay" data-a-color="base">
+          <span class="a-offscreen">₹57,999.00</span>
+          <span aria-hidden="true"><span class="a-price-symbol">₹</span><span class="a-price-whole">57,999</span></span>
+        </span>
+        <span class="basisPrice">
+          <span class="a-price a-text-price" data-a-strike="true">
+            <span class="a-offscreen">₹79,900.00</span>
+          </span>
+        </span>
+      </div>
+    </div>
+    <img id="landingImage" src="https://m.media-amazon.com/images/I/example._SL1500_.jpg" />
+  </body>
+</html>

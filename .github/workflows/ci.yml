@@ -1,0 +1,118 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A second push to a branch makes the first run's answer irrelevant.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: backend (py${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.11', '3.13']
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Run tests
+        run: python -m pytest -q
+
+      - name: Check the app starts and serves a request
+        # The suite drives the app through TestClient, which never exercises
+        # lifespan against a real server or the on-startup table creation.
+        run: |
+          uvicorn app.main:app --port 8000 &
+          for _ in $(seq 1 30); do
+            curl -fsS http://localhost:8000/health && break
+            sleep 1
+          done
+          curl -fsS http://localhost:8000/health
+          curl -fsS http://localhost:8000/api/products
+
+  extension:
+    name: extension
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: extension
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+
+      - run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Check the manifest against the files it references
+        # A manifest pointing at a file that does not exist installs fine and
+        # then fails silently, which is exactly the failure mode this project
+        # is meant not to have.
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, sys
+
+          manifest = json.load(open('manifest.json'))
+          referenced = [
+              manifest['background']['service_worker'],
+              manifest['action']['default_popup'],
+              manifest['options_page'],
+              *manifest['content_scripts'][0]['js'],
+              *manifest['icons'].values(),
+              *manifest['action']['default_icon'].values(),
+          ]
+          missing = sorted({p for p in referenced if not pathlib.Path(p).exists()})
+          if missing:
+              sys.exit('manifest.json references files that do not exist: ' + ', '.join(missing))
+          print(f'{len(set(referenced))} referenced files all present')
+          PY
+
+  frontend:
+    name: frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+
+      - name: Build
+        run: npm run build

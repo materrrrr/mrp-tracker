@@ -76,6 +76,12 @@ cd extension && npm test             # 29 tests: price parsing, per-retailer ext
 cd frontend && npm run build         # type-free, but the build is the check
 ```
 
+All three run on every pull request (`.github/workflows/ci.yml`), the backend on
+Python 3.11 and 3.13. CI also boots the API for real — the test suite drives it
+through `TestClient`, which never exercises startup against a live server — and
+checks that `manifest.json` does not point at a file that no longer exists,
+which would install cleanly and then fail silently.
+
 ## The verdict
 
 `GET /api/product/{id}/verdict` compares two numbers:

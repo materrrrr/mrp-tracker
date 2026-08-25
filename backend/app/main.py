@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import secrets
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 
 from . import crud
@@ -80,6 +83,20 @@ def _require_product(session: Session, product_id: int) -> Product:
     return product
 
 
+def _check_ingest_token(supplied: str | None) -> None:
+    """Reject writes without the shared secret, when one is configured.
+
+    Checked before the rate limiter so that unauthenticated traffic cannot eat
+    a legitimate install's allowance, and compared in constant time so the
+    endpoint does not leak the token a character at a time.
+    """
+    expected = settings.ingest_token
+    if not expected:
+        return
+    if not supplied or not secrets.compare_digest(supplied, expected):
+        raise HTTPException(status_code=401, detail="Missing or invalid ingest token")
+
+
 def _client_ip(request: Request) -> str:
     forwarded = request.headers.get("x-forwarded-for")
     if forwarded:
@@ -123,7 +140,15 @@ def price_log(
             "for rate limiting — it is not a user account."
         ),
     ),
+    x_ingest_token: str | None = Header(
+        default=None,
+        description=(
+            "Shared secret, required when the server sets INGEST_TOKEN. A "
+            "deployed instance should set one; localhost need not."
+        ),
+    ),
 ) -> PriceLogOut:
+    _check_ingest_token(x_ingest_token)
     install_id = (x_install_id or "").strip()[:64] or None
 
     ip_decision = ip_limiter.check(_client_ip(request))
@@ -264,3 +289,14 @@ def lookup(
         series=[SnapshotOut.model_validate(s) for s in snapshots],
         verdict=_verdict_out(product.id, snapshots),
     )
+
+
+# Mounted last, so that "/" catches only what the routes above did not. With the
+# dashboard served from the same origin as the API, its fetches stay on a
+# relative /api path and there is no CORS in play at all.
+if settings.dashboard_dir:
+    _dashboard = Path(settings.dashboard_dir)
+    if _dashboard.is_dir():
+        app.mount("/", StaticFiles(directory=_dashboard, html=True), name="dashboard")
+    else:  # pragma: no cover - a misconfigured deployment, worth being loud about
+        raise RuntimeError(f"DASHBOARD_DIR is set but {_dashboard} is not a directory")

@@ -10,6 +10,7 @@
 
   var fields = {
     apiBase: document.getElementById('apiBase'),
+    ingestToken: document.getElementById('ingestToken'),
     dashboardUrl: document.getElementById('dashboardUrl'),
     dedupeHours: document.getElementById('dedupeHours'),
     enabled: document.getElementById('enabled')
@@ -61,6 +62,7 @@
     var status = await send({ type: 'REAL_MRP_STATUS' });
     var settings = (status && status.settings) || {};
     fields.apiBase.value = settings.apiBase || 'http://localhost:8000';
+    fields.ingestToken.value = settings.ingestToken || '';
     fields.dashboardUrl.value = settings.dashboardUrl || '';
     fields.dedupeHours.value = settings.dedupeHours || 6;
     fields.enabled.checked = settings.enabled !== false;
@@ -82,6 +84,7 @@
       type: 'REAL_MRP_SET_SETTINGS',
       settings: {
         apiBase: apiBase,
+        ingestToken: fields.ingestToken.value.trim(),
         dashboardUrl: fields.dashboardUrl.value.trim().replace(/\/+$/, ''),
         dedupeHours: hours,
         enabled: fields.enabled.checked

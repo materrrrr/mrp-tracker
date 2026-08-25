@@ -68,11 +68,27 @@ Open `chrome://extensions`, turn on Developer mode, *Load unpacked*, choose the
 at `http://localhost:8000`. Then open any product page on Flipkart, Myntra or
 Amazon.in and click the toolbar icon.
 
+## Running it for real
+
+A local backend means a product page opened while `uvicorn` is not running is
+skipped — it retries on the next visit, but the history has gaps, and gaps are
+what the verdict is computed from. To use this day to day, deploy it:
+
+```bash
+docker build -t real-mrp .          # API and dashboard in one image
+docker run -p 8000:8000 -v mrp:/data -e INGEST_TOKEN=... real-mrp
+```
+
+`docs/DEPLOY.md` has the Fly.io and Docker Compose paths, and what to set on the
+extension's Settings page afterwards. **Set `INGEST_TOKEN` on anything
+public** — without it, anyone who finds the URL can write into a table this
+project deliberately makes impossible to edit.
+
 ## Tests
 
 ```bash
-cd backend && python -m pytest        # 43 tests: API, validation, verdict logic
-cd extension && npm test             # 29 tests: price parsing, per-retailer extraction, worker
+cd backend && python -m pytest        # 47 tests: API, validation, verdict logic
+cd extension && npm test             # 31 tests: price parsing, per-retailer extraction, worker
 cd frontend && npm run build         # type-free, but the build is the check
 ```
 
@@ -80,7 +96,8 @@ All three run on every pull request (`.github/workflows/ci.yml`), the backend on
 Python 3.11 and 3.13. CI also boots the API for real — the test suite drives it
 through `TestClient`, which never exercises startup against a live server — and
 checks that `manifest.json` does not point at a file that no longer exists,
-which would install cleanly and then fail silently.
+which would install cleanly and then fail silently. The deployment image is
+built on every pull request too, so the `Dockerfile` cannot rot unnoticed.
 
 ## The verdict
 
@@ -157,12 +174,15 @@ actually look for it.
 
 ## Decisions taken
 
-- **Hosting.** Nothing here needs more than a small VPS or a serverless Postgres
-  (Neon, Supabase) plus a container host. `DATABASE_URL` is the only switch:
-  SQLite for a solo install, Postgres for anything shared.
-- **Auth.** None. The watchlist is a list of product ids in `localStorage` and
-  the extension's install id is anonymous. Add sign-in when the watchlist needs
-  to follow someone between devices — not before.
+- **Hosting.** One image serves the API and the dashboard together, so this is
+  a single service: `Dockerfile` at the repo root, `fly.toml` for Fly.io,
+  `docker-compose.yml` for a VPS with Postgres. `DATABASE_URL` is the only
+  switch — SQLite on a volume for a solo install, Postgres for anything shared.
+- **Auth.** No user accounts. The watchlist is a list of product ids in
+  `localStorage` and the install id is anonymous. Writes are gated by a shared
+  secret (`INGEST_TOKEN`) rather than by logging in, which is the right shape
+  for something only your own browsers write to. Add sign-in when the watchlist
+  needs to follow someone between devices — not before.
 - **Distribution.** Side-loading, as above. Publishing to the Chrome Web Store
   would need a hosted API, a privacy policy page (the settings-page text is the
   draft) and Google's review; nothing in the code assumes it has not happened.

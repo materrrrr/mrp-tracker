@@ -59,7 +59,9 @@ snapshot, so the history stays trustworthy even when the verdict logic changes.
 | Variable | Default | Notes |
 |---|---|---|
 | `DATABASE_URL` | `sqlite:///./mrp.db` | e.g. `postgresql+psycopg://user:pass@host/mrp` |
-| `CORS_ORIGINS` | `*` | Comma-separated. Tighten before exposing publicly |
+| `CORS_ORIGINS` | `*` | Comma-separated. Narrow to `chrome-extension://<id>` once deployed |
+| `INGEST_TOKEN` | unset | Shared secret for `POST /api/price-log`. **Set this on any public deployment** |
+| `DASHBOARD_DIR` | unset | Serve a built dashboard at `/`, sharing an origin with the API |
 | `RATE_LIMIT_PER_INSTALL_PER_HOUR` | `240` | Keyed on `X-Install-Id` |
 | `RATE_LIMIT_PER_IP_PER_HOUR` | `1200` | Second line of defence |
 | `SALE_WINDOW_DAYS` | `7` | Snapshots newer than this are "the sale" |
@@ -67,6 +69,12 @@ snapshot, so the history stays trustworthy even when the verdict logic changes.
 | `MIN_HISTORY_DAYS` | `14` | As above, for the span of the record |
 | `INFLATED_GAP` | `25` | advertised − real, in points |
 | `PARTIAL_GAP` | `12` | |
+
+## Deployment
+
+`docs/DEPLOY.md`. The repo root has a `Dockerfile` that builds the dashboard and
+serves it alongside the API, a `fly.toml`, and a `docker-compose.yml` with
+Postgres.
 
 ## Postgres
 

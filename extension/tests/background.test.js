@@ -215,3 +215,24 @@ test('the stored health record is what the popup needs for its self-test', async
   assert.equal(health.sources.price, 'heuristic');
   assert.equal(health.price, 23999);
 });
+
+test('the ingest token is sent only when one is configured', async () => {
+  const worker = loadWorker();
+  await worker.send({ type: 'REAL_MRP_SNAPSHOT', snapshot: { ...SNAPSHOT } });
+  assert.equal('X-Ingest-Token' in worker.calls[0].options.headers, false);
+
+  await worker.send({ type: 'REAL_MRP_SET_SETTINGS', settings: { ingestToken: 's3cret' } });
+  await worker.send({
+    type: 'REAL_MRP_SNAPSHOT',
+    snapshot: { ...SNAPSHOT, external_id: 'ANOTHERONE' }
+  });
+  assert.equal(worker.calls[1].options.headers['X-Ingest-Token'], 's3cret');
+});
+
+test('a rejected token is reported in words, not as a bare status code', async () => {
+  const worker = loadWorker();
+  worker.setResponse({ ok: false, status: 401, body: {} });
+  const result = await worker.send({ type: 'REAL_MRP_SNAPSHOT', snapshot: { ...SNAPSHOT } });
+  assert.match(result.detail, /access token/);
+  assert.match(worker.store.stats.lastError, /Settings/);
+});

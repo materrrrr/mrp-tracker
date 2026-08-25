@@ -116,3 +116,53 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  image:
+    name: deployment image
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: real-mrp:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Check it serves the API, the dashboard, and nothing unauthenticated
+        # The image is the deployment artifact, so exercise the things that are
+        # only true once it is assembled: the dashboard sharing an origin with
+        # the API, and the write endpoint refusing an unauthenticated caller.
+        run: |
+          docker run -d --name mrp -p 8000:8000 -e INGEST_TOKEN=ci-token real-mrp:ci
+          for _ in $(seq 1 30); do
+            curl -fsS http://localhost:8000/health >/dev/null 2>&1 && break
+            sleep 1
+          done
+
+          curl -fsS http://localhost:8000/health
+          curl -fsS http://localhost:8000/ | grep -q '<title>' || {
+            echo 'the dashboard is not being served at /'; exit 1;
+          }
+
+          snapshot='{"retailer":"flipkart","external_id":"itmCI","title":"CI","price":100}'
+          status=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8000/api/price-log \
+            -H 'Content-Type: application/json' -d "$snapshot")
+          [ "$status" = "401" ] || { echo "expected 401 without a token, got $status"; exit 1; }
+
+          status=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8000/api/price-log \
+            -H 'Content-Type: application/json' -H 'X-Ingest-Token: ci-token' -d "$snapshot")
+          [ "$status" = "201" ] || { echo "expected 201 with the token, got $status"; exit 1; }
+
+          curl -fsS http://localhost:8000/api/products | grep -q '"title":"CI"'
+          echo 'image serves the API and the dashboard, and gates writes'
+
+      - name: Container logs on failure
+        if: failure()
+        run: docker logs mrp || true

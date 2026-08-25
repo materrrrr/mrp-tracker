@@ -219,3 +219,56 @@ def test_captured_at_survives_the_round_trip(client):
     when = "2026-08-19T09:14:00+05:30"  # IST, as an Indian client would send
     body = log(client, captured_at=when)
     assert body["snapshot"]["captured_at"] == "2026-08-19T03:44:00Z"
+
+
+def _with_token(monkeypatch, token):
+    """Settings is a frozen dataclass, so swap the whole object rather than a field."""
+    from dataclasses import replace
+
+    from app import main as main_module
+
+    monkeypatch.setattr(main_module, "settings", replace(main_module.settings, ingest_token=token))
+
+
+def test_ingest_token_is_not_required_when_unset(client):
+    # The localhost default: no secret configured, writes go straight through.
+    assert install_limiter and client.post("/api/price-log", json=payload()).status_code == 201
+
+
+def test_ingest_token_is_enforced_when_set(client, monkeypatch):
+    _with_token(monkeypatch, "s3cret")
+
+    missing = client.post("/api/price-log", json=payload())
+    assert missing.status_code == 401
+
+    wrong = client.post("/api/price-log", json=payload(),
+                        headers={"X-Ingest-Token": "not-it"})
+    assert wrong.status_code == 401
+
+    right = client.post("/api/price-log", json=payload(),
+                        headers={"X-Ingest-Token": "s3cret"})
+    assert right.status_code == 201
+
+
+def test_rejected_writes_do_not_consume_the_rate_limit(client, monkeypatch):
+    _with_token(monkeypatch, "s3cret")
+    original = install_limiter.limit
+    install_limiter.limit = 2
+    try:
+        for _ in range(5):
+            assert client.post("/api/price-log", json=payload(),
+                               headers={"X-Install-Id": "victim"}).status_code == 401
+        # The legitimate install still has its full allowance.
+        assert client.post("/api/price-log", json=payload(),
+                           headers={"X-Install-Id": "victim", "X-Ingest-Token": "s3cret"}
+                           ).status_code == 201
+    finally:
+        install_limiter.limit = original
+
+
+def test_reads_stay_open_when_a_token_is_configured(client, monkeypatch):
+    log(client)
+    _with_token(monkeypatch, "s3cret")
+    # Only the write endpoint is gated; the dashboard reads without a secret.
+    assert client.get("/api/products").status_code == 200
+    assert client.get("/api/product/1/story").status_code == 200

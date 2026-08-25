@@ -62,6 +62,15 @@ build environment — open one product page per retailer and check the popup.
 3. Add the value to the `Retailer` enum in `backend/app/schemas.py`.
 4. Save a fixture in `tests/fixtures/` and add a test.
 
+## Pointing it at a deployed tracker
+
+Settings takes the **API address** and an **access token**. The token matches
+the server's `INGEST_TOKEN` and is sent as `X-Ingest-Token` on writes only —
+reads need nothing. Saving a non-localhost address triggers Chrome's permission
+prompt for that host, because the extension ships with localhost access alone.
+
+`docs/DEPLOY.md` covers the server side.
+
 ## Permissions
 
 - `storage` — settings, the anonymous install id, and the "logged recently" record.

@@ -21,6 +21,11 @@ def _int(name: str, default: int) -> int:
         return default
 
 
+def _str(name: str, default: str | None = None) -> str | None:
+    raw = os.environ.get(name)
+    return raw.strip() if raw and raw.strip() else default
+
+
 def _list(name: str, default: list[str]) -> list[str]:
     raw = os.environ.get(name)
     if raw is None or raw.strip() == "":
@@ -41,6 +46,17 @@ class Settings:
     cors_origins: list[str] = field(
         default_factory=lambda: _list("CORS_ORIGINS", ["*"])
     )
+
+    # Shared secret for the write endpoint, sent by the extension as
+    # X-Ingest-Token. Unset means anyone who finds the URL can write, which is
+    # fine on localhost and not fine on a public host — so a deployed instance
+    # should always set it.
+    ingest_token: str | None = field(default_factory=lambda: _str("INGEST_TOKEN"))
+
+    # Directory holding the built dashboard (frontend/dist). When present it is
+    # served at "/", so the API and the dashboard share an origin and there is
+    # no CORS to configure.
+    dashboard_dir: str | None = field(default_factory=lambda: _str("DASHBOARD_DIR"))
 
     # Rate limiting for POST /api/price-log, per anonymous install id and per IP.
     rate_limit_per_install_per_hour: int = field(

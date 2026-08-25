@@ -14,6 +14,9 @@ importScripts('lib/parse.js', 'lib/retailers.js');
 
 var DEFAULT_SETTINGS = {
   apiBase: 'http://localhost:8000',
+  // Shared secret for a deployed tracker, matching its INGEST_TOKEN. Empty for
+  // a local one, which needs no secret.
+  ingestToken: '',
   enabled: true,
   dedupeHours: 6
 };
@@ -135,18 +138,24 @@ async function handleSnapshot(snapshot) {
     captured_at: snapshot.captured_at
   };
 
+  var headers = {
+    'Content-Type': 'application/json',
+    'X-Install-Id': await getInstallId()
+  };
+  if (settings.ingestToken) headers['X-Ingest-Token'] = settings.ingestToken;
+
   try {
     var response = await fetch(apiUrl(settings, '/api/price-log'), {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Install-Id': await getInstallId()
-      },
+      headers: headers,
       body: JSON.stringify(body)
     });
 
     if (!response.ok) {
-      var detail = 'HTTP ' + response.status;
+      var detail =
+        response.status === 401
+          ? 'the tracker rejected the access token — check it in Settings'
+          : 'HTTP ' + response.status;
       await recordHealth(snapshot, 'rejected', detail);
       await bumpStats({ failed: 1, lastError: detail });
       return { status: 'error', detail: detail };

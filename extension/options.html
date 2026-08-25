@@ -64,6 +64,14 @@
       requests there, which is asked for when you save.
     </p>
 
+    <label for="ingestToken">Access token</label>
+    <input type="password" id="ingestToken" placeholder="(none)" spellcheck="false" autocomplete="off" />
+    <p class="hint">
+      Only needed if your tracker sets <code>INGEST_TOKEN</code>, which a
+      deployed one should — otherwise anyone who finds the address can write to
+      your price history. Leave empty for a tracker on localhost.
+    </p>
+
     <label for="dashboardUrl">Dashboard address</label>
     <input type="text" id="dashboardUrl" placeholder="http://localhost:5173" spellcheck="false" />
     <p class="hint">Opened by the “Dashboard” link in the popup.</p>

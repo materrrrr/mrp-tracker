@@ -272,3 +272,86 @@ def test_reads_stay_open_when_a_token_is_configured(client, monkeypatch):
     # Only the write endpoint is gated; the dashboard reads without a secret.
     assert client.get("/api/products").status_code == 200
     assert client.get("/api/product/1/story").status_code == 200
+
+
+# ------------------------------------------------------------------ erasure
+
+
+def test_install_data_reports_what_is_held(client):
+    log(client)
+    log(client, external_id="itm-second", captured_at=NOW.isoformat())
+
+    body = client.get("/api/install/test-install").json()
+    assert body["install_id"] == "test-install"
+    assert body["snapshot_count"] == 2
+    assert body["first_snapshot_at"] == "2026-08-19T09:00:00Z"
+    assert body["last_snapshot_at"] == "2026-08-20T09:00:00Z"
+
+
+def test_install_data_is_empty_for_an_unknown_install(client):
+    body = client.get("/api/install/never-seen-this-one").json()
+    assert body["snapshot_count"] == 0
+    assert body["first_snapshot_at"] is None
+
+
+def test_forgetting_an_install_unlinks_its_snapshots(client, session):
+    from app.models import PriceSnapshot
+
+    log(client)
+    log(client, external_id="itm-second")
+
+    body = client.delete("/api/install/test-install").json()
+    assert body["snapshots_unlinked"] == 2
+
+    assert client.get("/api/install/test-install").json()["snapshot_count"] == 0
+    # Nothing in the table points at that browser any more.
+    assert session.query(PriceSnapshot).filter_by(install_id="test-install").count() == 0
+
+
+def test_forgetting_an_install_keeps_the_prices(client):
+    log(client)
+    log(client, price=1499, captured_at=NOW.isoformat())
+
+    before = client.get("/api/product/1/history").json()["series"]
+    client.delete("/api/install/test-install")
+    after = client.get("/api/product/1/history").json()["series"]
+
+    # The measurements are untouched: only the identifier was cleared.
+    assert after == before
+    assert [row["price"] for row in after] == ["1999.00", "1499.00"]
+
+
+def test_forgetting_leaves_other_installs_alone(client):
+    log(client)
+    client.post(
+        "/api/price-log",
+        json=payload(external_id="itm-other"),
+        headers={"X-Install-Id": "someone-else"},
+    )
+
+    assert client.delete("/api/install/test-install").json()["snapshots_unlinked"] == 1
+    assert client.get("/api/install/someone-else").json()["snapshot_count"] == 1
+
+
+def test_forgetting_twice_is_harmless(client):
+    log(client)
+    assert client.delete("/api/install/test-install").json()["snapshots_unlinked"] == 1
+    assert client.delete("/api/install/test-install").json()["snapshots_unlinked"] == 0
+
+
+def test_erasure_needs_the_token_when_one_is_set(client, monkeypatch):
+    log(client)
+    _with_token(monkeypatch, "s3cret")
+
+    assert client.delete("/api/install/test-install").status_code == 401
+    assert client.get("/api/install/test-install").status_code == 401
+
+    ok = client.delete(
+        "/api/install/test-install", headers={"X-Ingest-Token": "s3cret"}
+    )
+    assert ok.status_code == 200
+    assert ok.json()["snapshots_unlinked"] == 1
+
+
+def test_a_blank_install_id_is_rejected(client):
+    assert client.delete("/api/install/%20").status_code == 422

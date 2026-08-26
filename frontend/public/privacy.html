@@ -140,6 +140,31 @@
         price history.
       </p>
 
+      <h2>Erasing your data</h2>
+      <p>
+        The extension's settings page has an <em>Erase my data from the tracker</em> button. It
+        asks your tracker to unlink every snapshot that browser has sent, by clearing the random
+        identifier stamped on those rows. Afterwards nothing on the server associates any of them
+        with you.
+      </p>
+      <p>
+        The recorded prices themselves are kept. A price is a fact about a product rather than
+        about a person, it is no longer linked to anyone once the identifier is gone, and the
+        history is the only thing that makes a verdict possible — deleting it would break the
+        record for everyone else using that tracker. If you want the prices gone as well, the
+        tracker is yours: delete its database.
+      </p>
+      <p>
+        The same thing is available directly, if you would rather not use the button:
+        <code>DELETE /api/install/&lt;your install id&gt;</code>, and
+        <code>GET</code> on the same address first, to see what is held before you erase it.
+      </p>
+      <p>
+        Do this <strong>before</strong> <em>Clear all local data</em> if you intend to do both:
+        clearing local data discards the identifier, and without it the tracker cannot tell which
+        snapshots were yours.
+      </p>
+
       <h2>Data kept in your browser</h2>
       <p>
         The extension stores, on your own device only: your settings, the random
@@ -177,6 +202,24 @@
       <p>
         The extension is not directed at children and collects no personal information
         from anyone, including children.
+      </p>
+
+      <h2>Not affiliated with any retailer</h2>
+      <p>
+        Real MRP is an independent tool. It is not affiliated with, endorsed by, sponsored by, or
+        connected to Flipkart, Myntra, Amazon, or any other retailer or brand. Product names, logos
+        and trade marks belong to their respective owners and are referred to only to identify the
+        products being tracked.
+      </p>
+      <p>
+        Every price shown is an observation the extension read from a page you opened, not a feed
+        supplied by a retailer. Readings can be missing, out of date, or wrong — a site changes its
+        layout and a selector silently stops matching, a page shows a regional or variant price, or
+        simply nobody visited the product for a fortnight. A verdict such as
+        <em>MRP inflated</em> is a description of the numbers this tool happens to hold, offered so
+        you can look closer; it is not a statement of fact about a seller's conduct and not a legal
+        claim. Check the retailer's own page before buying, and do not rely on this tool as the sole
+        basis for a purchase.
       </p>
 
       <h2>Changes</h2>

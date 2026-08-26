@@ -87,8 +87,8 @@ project deliberately makes impossible to edit.
 ## Tests
 
 ```bash
-cd backend && python -m pytest        # 54 tests: API, validation, verdict logic
-cd extension && npm test             # 31 tests: price parsing, per-retailer extraction, worker
+cd backend && python -m pytest        # 62 tests: API, validation, erasure, verdict logic
+cd extension && npm test             # 35 tests: price parsing, per-retailer extraction, worker, erasure
 cd frontend && npm run build         # type-free, but the build is the check
 ```
 
@@ -174,6 +174,27 @@ one broken install without punishing everyone behind the same connection; it
 identifies a browser profile, and clearing local data in Settings replaces it.
 This is stated on the extension's own settings page, which is where a user will
 actually look for it.
+
+The install id is also the only field in the database that points at a browser
+rather than a product, so erasure has somewhere concrete to bite:
+`DELETE /api/install/{id}` clears it from every snapshot that carries it, and the
+settings page has a button that calls it. The prices stay — a price is a fact
+about a product, it is linked to nobody once the id is gone, and other people's
+verdicts are computed from it. That is the one place anything writes to an
+existing snapshot row, and it touches no measurement.
+
+## Not affiliated with any retailer
+
+Real MRP is independent: not affiliated with, endorsed by, or connected to
+Flipkart, Myntra, Amazon or any brand. Every figure is an observation read from a
+page someone opened, not a retailer feed, and it can be missing, stale or wrong
+where a site has changed its layout. A verdict describes the numbers this tool
+happens to hold — it is a prompt to look closer, not a statement of fact about a
+seller. The dashboard, the settings page and `privacy.html` all say so.
+
+Each person runs their own tracker, which is the arrangement the whole design
+assumes: nobody's snapshots reach anybody else's server, and the erasure route
+above is a button on the one machine that holds them.
 
 ## Decisions taken
 

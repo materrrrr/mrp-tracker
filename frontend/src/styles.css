@@ -209,3 +209,13 @@ a { color: var(--accent); }
 .swatch { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
 .swatch.price { background: var(--accent); }
 .swatch.mrp { background: repeating-linear-gradient(90deg, var(--muted) 0 4px, transparent 4px 8px); }
+
+.disclaimer {
+  margin-top: 44px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.disclaimer p { margin: 0 0 8px; max-width: 78ch; }
+.disclaimer p:last-child { margin-bottom: 0; }

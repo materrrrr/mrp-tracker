@@ -83,6 +83,24 @@ different sources in order of reliability and tells you in the popup which one i
 be made at all, you find out on the next product page rather than months later in the
 data.
 
+YOUR DATA, AND ERASING IT
+
+The only thing the tracker stores that points at you rather than at a product is a
+random identifier generated when you install the extension, used so a server can
+slow down one malfunctioning copy without affecting anyone else. The settings page
+shows you what is held against it and erases the link on request. The recorded
+prices stay — once the identifier is gone they describe products and nobody else —
+and the tracker is yours to delete outright if you would rather.
+
+NOT AFFILIATED WITH ANY RETAILER
+
+Real MRP is an independent tool, not affiliated with, endorsed by or connected to
+Flipkart, Myntra, Amazon or any brand. Trade marks belong to their owners. Prices
+shown are observations read from pages you opened, not a retailer feed, and they can
+be missing, stale or wrong where a site has changed its layout. A verdict is a reason
+to look closer, not a statement of fact about a seller — check the retailer's own
+page before buying.
+
 OPEN SOURCE
 
 github.com/materrrrr/mrp-tracker — the extension, the API, the dashboard, and the

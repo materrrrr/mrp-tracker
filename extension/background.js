@@ -190,6 +190,45 @@ async function lookup(retailer, externalId) {
   return { status: 'ok', story: await response.json() };
 }
 
+/**
+ * Ask the tracker to forget which browser recorded which prices.
+ *
+ * The server unlinks the snapshots rather than deleting them: a price is a fact
+ * about a product, and other people's verdicts are computed from it. What goes
+ * is the install id stamped on those rows, which is the only field on the server
+ * that points back here.
+ */
+async function forgetOnServer() {
+  var settings = await getSettings();
+  var stored = await storageGet('installId');
+  if (!stored.installId) {
+    return { status: 'nothing', detail: 'This browser has no install id yet, so the tracker holds nothing for it.' };
+  }
+
+  var headers = {};
+  if (settings.ingestToken) headers['X-Ingest-Token'] = settings.ingestToken;
+
+  try {
+    var response = await fetch(
+      apiUrl(settings, '/api/install/' + encodeURIComponent(stored.installId)),
+      { method: 'DELETE', headers: headers }
+    );
+    if (!response.ok) {
+      return {
+        status: 'error',
+        detail:
+          response.status === 401
+            ? 'the tracker rejected the access token — check it in Settings'
+            : 'HTTP ' + response.status
+      };
+    }
+    var body = await response.json();
+    return { status: 'ok', unlinked: body.snapshots_unlinked };
+  } catch (err) {
+    return { status: 'error', detail: String((err && err.message) || err) };
+  }
+}
+
 async function getStatus() {
   var stored = await storageGet(['health', 'stats', 'settings', 'installId']);
   return {
@@ -214,6 +253,9 @@ var HANDLERS = {
     var settings = Object.assign(await getSettings(), message.settings || {});
     await storageSet({ settings: settings });
     return { status: 'ok', settings: settings };
+  },
+  REAL_MRP_FORGET_SERVER: function () {
+    return forgetOnServer();
   },
   REAL_MRP_CLEAR_LOCAL: async function () {
     // Everything the extension has ever kept on this machine, gone. The install

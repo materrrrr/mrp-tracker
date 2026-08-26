@@ -23,6 +23,8 @@ Interactive docs at `/docs`.
 | `GET` | `/api/product/{id}/verdict` | Advertised vs. real discount |
 | `GET` | `/api/product/{id}/story` | Product, series and verdict in one call |
 | `GET` | `/api/lookup?retailer=&external_id=` | What the extension popup uses |
+| `GET` | `/api/install/{install_id}` | What is held against one install id |
+| `DELETE` | `/api/install/{install_id}` | Unlink that install's snapshots |
 | `GET` | `/health` | Liveness |
 
 ### Posting a snapshot
@@ -51,8 +53,26 @@ An `mrp` **below** the price is stored rather than rejected. It is unusual, and
 unusual is the data this project exists to collect.
 
 Products are upserted on `(retailer, external_id)`; each request always appends
-one row to `price_snapshots`. Nothing in this codebase updates or deletes a
-snapshot, so the history stays trustworthy even when the verdict logic changes.
+one row to `price_snapshots`. No measurement is ever updated or deleted, so the
+history stays trustworthy even when the verdict logic changes.
+
+### Erasure
+
+`DELETE /api/install/{install_id}` clears the install id from every snapshot that
+carries it, and is the single exception to the paragraph above — it writes to one
+column of an existing row, never to a price or a timestamp.
+
+The prices survive on purpose. A price is a fact about a product, and once the
+identifier is gone it is linked to nobody; deleting the rows instead would
+destroy a shared history in order to remove data that is no longer personal.
+`GET` on the same path first reports the count and date range, so a caller can
+see what is held before erasing it. Both require `INGEST_TOKEN` when one is set.
+
+```bash
+curl -X DELETE http://localhost:8000/api/install/11111111-2222-3333-4444-555555555555
+```
+
+The extension's settings page has a button that does this for its own install id.
 
 ## Configuration
 

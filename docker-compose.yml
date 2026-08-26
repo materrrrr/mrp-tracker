@@ -1,0 +1,42 @@
+# A VPS deployment: the API and dashboard in one container, Postgres beside it.
+#
+#   cp .env.example .env      # then edit it — INGEST_TOKEN especially
+#   docker compose up -d
+#
+# Put this behind a reverse proxy that terminates TLS (Caddy will do it in three
+# lines). The extension will happily talk to plain http, but the token would
+# then cross the network in clear text.
+
+services:
+  api:
+    build: .
+    image: real-mrp:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://mrp:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/mrp
+      INGEST_TOKEN: ${INGEST_TOKEN:?set INGEST_TOKEN in .env — without it anyone who finds the URL can write}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+    ports:
+      # Bound to localhost: the reverse proxy is what faces the internet.
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: mrp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: mrp
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mrp -d mrp"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:

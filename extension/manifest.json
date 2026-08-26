@@ -1,0 +1,43 @@
+{
+  "manifest_version": 3,
+  "name": "Real MRP — price history",
+  "version": "1.0.0",
+  "description": "Logs the price and MRP of Indian shopping pages you visit, so you can tell a real discount from an inflated one.",
+  "permissions": ["storage", "activeTab"],
+  "host_permissions": [
+    "http://localhost:8000/*",
+    "http://127.0.0.1:8000/*"
+  ],
+  "optional_host_permissions": ["https://*/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.flipkart.com/*",
+        "https://www.myntra.com/*",
+        "https://www.amazon.in/*"
+      ],
+      "js": ["lib/parse.js", "lib/retailers.js", "content-script.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Real MRP",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "options_page": "options.html",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

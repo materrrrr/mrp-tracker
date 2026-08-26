@@ -1,0 +1,48 @@
+# Fly.io deployment: one machine, one volume, SQLite.
+#
+# For a tracker that one person's browsing feeds, this is the cheapest thing
+# that is always on. Postgres is worth adding when more than one person is
+# writing to it; until then a file on a volume is simpler to run and to back up.
+#
+#   fly launch --copy-config --no-deploy      # pick your own app name
+#   fly volumes create mrp_data --size 1
+#   fly secrets set INGEST_TOKEN="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+#   fly deploy
+#
+# `fly secrets set` prints nothing back, so keep a copy of the token — the
+# extension needs it in Settings.
+
+app = "real-mrp"          # change this to your own app name
+primary_region = "bom"    # Mumbai; use whichever region is nearest to you
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  DATABASE_URL = "sqlite:////data/mrp.db"
+  DASHBOARD_DIR = "/app/dashboard"
+
+[[mounts]]
+  source = "mrp_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  # Snapshots arrive a handful of times a day, so let the machine sleep between
+  # them. A suspended machine wakes on the next request; the extension retries
+  # on the next visit if it ever loses one.
+  auto_stop_machines = "suspend"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+    method = "GET"
+    path = "/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

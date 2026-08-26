@@ -33,12 +33,35 @@ def _list(name: str, default: list[str]) -> list[str]:
     return [item.strip() for item in raw.split(",") if item.strip()]
 
 
+def normalise_database_url(url: str) -> str:
+    """Accept the Postgres URLs hosting platforms actually hand out.
+
+    Neon, Render, Railway and Heroku all give you a URL beginning `postgres://`
+    or `postgresql://`. SQLAlchemy wants the driver named in the scheme, and
+    this project uses psycopg 3, so both are rewritten. A URL that already names
+    a driver is left exactly as it is.
+
+    Without this, pasting a connection string straight from the provider fails
+    with an error about a missing DBAPI — which reads like a bug in the app
+    rather than a scheme that needs six extra characters.
+    """
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix) :]
+    return url
+
+
+def _database_url() -> str:
+    raw = os.environ.get("DATABASE_URL", "").strip() or "sqlite:///./mrp.db"
+    return normalise_database_url(raw)
+
+
 @dataclass(frozen=True)
 class Settings:
     # sqlite:///./mrp.db  |  postgresql+psycopg://user:pass@host/db
-    database_url: str = field(
-        default_factory=lambda: os.environ.get("DATABASE_URL", "sqlite:///./mrp.db")
-    )
+    # A plain postgres:// or postgresql:// URL from a hosting provider is
+    # rewritten to name the driver; see normalise_database_url above.
+    database_url: str = field(default_factory=_database_url)
 
     # Browser extensions post from an extension origin (chrome-extension://...),
     # the dashboard from wherever it is served. "*" is fine for a solo install;

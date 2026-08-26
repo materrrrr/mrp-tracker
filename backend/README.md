@@ -58,7 +58,7 @@ snapshot, so the history stays trustworthy even when the verdict logic changes.
 
 | Variable | Default | Notes |
 |---|---|---|
-| `DATABASE_URL` | `sqlite:///./mrp.db` | e.g. `postgresql+psycopg://user:pass@host/mrp` |
+| `DATABASE_URL` | `sqlite:///./mrp.db` | A provider's `postgres://` or `postgresql://` string works as given; the driver is added for you |
 | `CORS_ORIGINS` | `*` | Comma-separated. Narrow to `chrome-extension://<id>` once deployed |
 | `INGEST_TOKEN` | unset | Shared secret for `POST /api/price-log`. **Set this on any public deployment** |
 | `DASHBOARD_DIR` | unset | Serve a built dashboard at `/`, sharing an origin with the API |

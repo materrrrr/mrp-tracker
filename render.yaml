@@ -1,0 +1,31 @@
+# Render blueprint — a free web service, with Neon holding the data.
+#
+# Render's free instances have no persistent disk: the filesystem is wiped on
+# every restart and redeploy. SQLite would therefore lose the entire price
+# history at the worst possible moment, silently. So DATABASE_URL is required
+# here and must point at Neon (or any hosted Postgres).
+#
+# See docs/DEPLOY.md for the walkthrough.
+
+services:
+  - type: web
+    name: real-mrp
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      # Paste your Neon connection string. `postgresql://...` is fine as given —
+      # the app adds the driver itself.
+      - key: DATABASE_URL
+        sync: false
+
+      # Render generates this on first deploy. Read it from the service's
+      # Environment tab and paste it into the extension's settings, so only your
+      # browser can write to your price history.
+      - key: INGEST_TOKEN
+        generateValue: true
+
+      # Narrow to chrome-extension://<your extension id> once you know it.
+      - key: CORS_ORIGINS
+        value: "*"

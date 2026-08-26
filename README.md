@@ -79,15 +79,15 @@ docker build -t real-mrp .          # API and dashboard in one image
 docker run -p 8000:8000 -v mrp:/data -e INGEST_TOKEN=... real-mrp
 ```
 
-`docs/DEPLOY.md` has the Fly.io and Docker Compose paths, and what to set on the
-extension's Settings page afterwards. **Set `INGEST_TOKEN` on anything
+`docs/DEPLOY.md` has the Fly.io, Render + Neon (free, no card) and Docker
+Compose paths, and what to set on the extension's Settings page afterwards. **Set `INGEST_TOKEN` on anything
 public** — without it, anyone who finds the URL can write into a table this
 project deliberately makes impossible to edit.
 
 ## Tests
 
 ```bash
-cd backend && python -m pytest        # 47 tests: API, validation, verdict logic
+cd backend && python -m pytest        # 54 tests: API, validation, verdict logic
 cd extension && npm test             # 31 tests: price parsing, per-retailer extraction, worker
 cd frontend && npm run build         # type-free, but the build is the check
 ```

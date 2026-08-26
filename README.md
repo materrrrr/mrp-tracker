@@ -183,9 +183,12 @@ actually look for it.
   secret (`INGEST_TOKEN`) rather than by logging in, which is the right shape
   for something only your own browsers write to. Add sign-in when the watchlist
   needs to follow someone between devices — not before.
-- **Distribution.** Side-loading, as above. Publishing to the Chrome Web Store
-  would need a hosted API, a privacy policy page (the settings-page text is the
-  draft) and Google's review; nothing in the code assumes it has not happened.
+- **Distribution.** Side-loading today. Everything needed to publish to the
+  Chrome Web Store is prepared in `store/`: listing copy, permission
+  justifications, generated screenshots, a packaging script, and
+  `store/SUBMISSION.md` for the process — including the one decision that has to
+  be made first, which is whether the published build points at a tracker you
+  host or at localhost.
 - **Rate limiting** is in-process (`backend/app/ratelimit.py`), which is correct
   for one worker. Move the counters to Redis behind the same interface before
   scaling out.

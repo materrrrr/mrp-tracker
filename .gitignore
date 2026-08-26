@@ -22,3 +22,7 @@ dist/
 .DS_Store
 .idea/
 .vscode/
+
+# Store packaging artefacts — regenerate with store/package-extension.sh
+store/*.zip
+store/.profile/

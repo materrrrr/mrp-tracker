@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Real MRP — privacy policy</title>
+    <meta
+      name="description"
+      content="What the Real MRP browser extension records, what it does not, and who can see it."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='26' fill='%23115e3e'/%3E%3Cg stroke='white' stroke-width='11' stroke-linecap='round'%3E%3Cpath d='M38 34h54M38 56h54M44 34v68M44 66l46 36'/%3E%3C/g%3E%3C/svg%3E"
+    />
+    <style>
+      :root {
+        --ink: #141821;
+        --muted: #626c7a;
+        --line: #e3e7ec;
+        --bg: #fbfbfc;
+        --panel: #ffffff;
+        --accent: #1a4fd6;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --ink: #e7eaee;
+          --muted: #97a1af;
+          --line: #2a303a;
+          --bg: #11151b;
+          --panel: #171c24;
+          --accent: #86a6ff;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      main { max-width: 68ch; margin: 0 auto; padding: 40px 20px 80px; }
+      h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: -0.01em; }
+      h2 { font-size: 18px; margin: 36px 0 10px; }
+      .updated { color: var(--muted); margin: 0 0 28px; font-size: 14px; }
+      a { color: var(--accent); }
+      ul { padding-left: 20px; }
+      li { margin-bottom: 8px; }
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 18px 20px;
+        margin: 18px 0;
+      }
+      .panel h2 { margin-top: 0; }
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.9em;
+        background: var(--line);
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      footer { margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Real MRP — privacy policy</h1>
+      <p class="updated">Last updated 26 August 2026</p>
+
+      <p>
+        Real MRP is a browser extension that records what products cost over time, so an
+        advertised discount can be checked against a product's own price history. It is
+        built to know about products, not about people.
+      </p>
+
+      <div class="panel">
+        <h2>The short version</h2>
+        <p style="margin-bottom: 0">
+          The extension sends product prices to a price tracker that <strong>you</strong>
+          run. It does not send anything about you, it does not use analytics or
+          advertising services, and its author receives no data at all.
+        </p>
+      </div>
+
+      <h2>What the extension records</h2>
+      <p>
+        When you open a product page on <code>flipkart.com</code>,
+        <code>myntra.com</code> or <code>amazon.in</code>, it reads that page and sends
+        one snapshot to the tracker configured in its settings:
+      </p>
+      <ul>
+        <li>the retailer's own product identifier, and the retailer's name</li>
+        <li>the product title and, where the page states one, its category</li>
+        <li>the asking price and the struck-through MRP, if the page shows one</li>
+        <li>the product page's address, with tracking parameters removed</li>
+        <li>the product's image address</li>
+        <li>the time the page was read</li>
+        <li>a random identifier generated on installation (see below)</li>
+      </ul>
+      <p>
+        The same product is recorded at most once every few hours, and only pages that
+        are product pages on those three sites are read at all.
+      </p>
+
+      <h2>What it does not record</h2>
+      <p>None of the following is collected, and the extension has no technical means of reaching it:</p>
+      <ul>
+        <li>your name, email address, or any account you are signed in to</li>
+        <li>your orders, delivery addresses, or payment details</li>
+        <li>any page other than a product page on the three sites listed above</li>
+        <li>your browsing history, search terms, cookies, or anything you type</li>
+        <li>your location, contacts, or any other device data</li>
+      </ul>
+
+      <h2>The random identifier</h2>
+      <p>
+        On first run the extension generates a random identifier (a UUID) and sends it
+        with each snapshot. Its only purpose is to let a tracker slow down a single
+        malfunctioning copy of the extension without affecting everyone else sharing an
+        internet connection. It is generated at random, is not derived from anything
+        about you or your device, and is not linked to any other identifier. Choosing
+        <em>Clear all local data</em> in the extension's settings deletes it, and a new
+        one is generated the next time a price is recorded.
+      </p>
+
+      <h2>Where the data goes</h2>
+      <p>
+        The extension has no server of its own. It sends snapshots only to the tracker
+        address you enter in its settings, which by default is a server on your own
+        machine (<code>http://localhost:8000</code>). If you point it at a tracker you
+        have deployed, that server is yours and the data on it is yours. The extension's
+        author operates no service, receives no snapshots, and has no access to your
+        tracker.
+      </p>
+      <p>
+        Nothing is sold, shared, or transferred to any third party, and the data is not
+        used for advertising, credit assessment, or any purpose unrelated to showing
+        price history.
+      </p>
+
+      <h2>Data kept in your browser</h2>
+      <p>
+        The extension stores, on your own device only: your settings, the random
+        identifier, a record of which products were recently recorded so it does not
+        send duplicates, and a short summary of the last page it read on each retailer
+        so its settings page can show you whether it is working. None of this leaves
+        your browser except as described above. <em>Clear all local data</em> in
+        settings erases all of it.
+      </p>
+
+      <h2>Permissions, and why each one exists</h2>
+      <ul>
+        <li>
+          <strong>Access to flipkart.com, myntra.com and amazon.in</strong> — to read the
+          price and MRP from a product page. This is the extension's entire function.
+        </li>
+        <li>
+          <strong>Storage</strong> — to keep the settings, the random identifier, and the
+          duplicate-suppression record described above.
+        </li>
+        <li>
+          <strong>Active tab</strong> — so that when you click the toolbar icon, the
+          popup can ask the page in front of you which product it is showing. It grants
+          access only at the moment you click, and only to that tab.
+        </li>
+        <li>
+          <strong>Access to your tracker's address</strong> — to send snapshots to it. The
+          extension is installed with access to <code>localhost</code> only; if you
+          point it at a tracker elsewhere, your browser asks your permission for that
+          specific address at the moment you save it.
+        </li>
+      </ul>
+
+      <h2>Children</h2>
+      <p>
+        The extension is not directed at children and collects no personal information
+        from anyone, including children.
+      </p>
+
+      <h2>Changes</h2>
+      <p>
+        If what the extension records ever changes, this page and the text on the
+        extension's own settings screen will change with it, and the date at the top will
+        be updated.
+      </p>
+
+      <h2>Contact</h2>
+      <p>
+        Questions, or a report of behaviour that contradicts this page, can be raised as
+        an issue at
+        <a href="https://github.com/materrrrr/mrp-tracker/issues">github.com/materrrrr/mrp-tracker</a>.
+        The extension is open source: everything described here can be verified by
+        reading the code.
+      </p>
+
+      <footer>
+        Real MRP · <a href="https://github.com/materrrrr/mrp-tracker">source code</a>
+      </footer>
+    </main>
+  </body>
+</html>

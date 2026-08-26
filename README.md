@@ -79,15 +79,15 @@ docker build -t real-mrp .          # API and dashboard in one image
 docker run -p 8000:8000 -v mrp:/data -e INGEST_TOKEN=... real-mrp
 ```
 
-`docs/DEPLOY.md` has the Fly.io and Docker Compose paths, and what to set on the
-extension's Settings page afterwards. **Set `INGEST_TOKEN` on anything
+`docs/DEPLOY.md` has the Fly.io, Render + Neon (free, no card) and Docker
+Compose paths, and what to set on the extension's Settings page afterwards. **Set `INGEST_TOKEN` on anything
 public** — without it, anyone who finds the URL can write into a table this
 project deliberately makes impossible to edit.
 
 ## Tests
 
 ```bash
-cd backend && python -m pytest        # 47 tests: API, validation, verdict logic
+cd backend && python -m pytest        # 54 tests: API, validation, verdict logic
 cd extension && npm test             # 31 tests: price parsing, per-retailer extraction, worker
 cd frontend && npm run build         # type-free, but the build is the check
 ```
@@ -152,13 +152,16 @@ so a selector that has quietly started returning nothing is visible on the next
 product page rather than months later in the data. The popup also names any
 field it could not read at all.
 
-**On the selectors specifically:** the Flipkart paths were checked against a live
-product page (2026-08-25) — its class names are build hashes like `_1psv1ze93`
-and change on every deploy, which is exactly why state-first extraction matters
-there. Amazon.in's `.a-price`/`.a-offscreen` and Myntra's `.pdp-*` selectors are
-long-standing patterns but could not be fetched from the build environment, so
-they are unverified against the current live DOM. Load the extension, open one
-product page per retailer, and check the popup before trusting the data.
+**On the selectors specifically:** extraction was confirmed working against live
+product pages on all three retailers on 2026-08-26. Flipkart's was checked during
+development too — its class names are build hashes like `_1psv1ze93` that change
+on every deploy, which is exactly why state-first extraction matters there.
+
+That is a snapshot, not a guarantee: any of the three can change its markup
+tomorrow. The popup is the early warning — it names the source each field came
+from, and says plainly when a field had to be guessed from the layout or could
+not be read at all. Check it occasionally rather than assuming silence means
+health.
 
 ## Privacy
 

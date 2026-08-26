@@ -25,7 +25,79 @@ Reads stay open — the dashboard needs no secret. If that matters to you, put t
 whole thing behind your reverse proxy's basic auth and add the same credentials
 to the browser; nothing in the code depends on reads being anonymous.
 
-## Option A — Fly.io (recommended for one person)
+## Option A — Render + Neon: free, and no card
+
+Both have a permanent free tier that does not ask for a payment method
+(checked 2026-08-26; these terms change, so confirm before relying on it). The
+trade is that the web service sleeps.
+
+**1. Make the database first — Neon.**
+
+- Sign up at [neon.com](https://neon.com) with GitHub or email.
+- Create a project. Any name; pick the region nearest you.
+- On the dashboard, copy the **connection string**. It looks like:
+  `postgresql://user:pass@ep-something-123.ap-southeast-1.aws.neon.tech/neondb?sslmode=require`
+- Paste it somewhere safe. Copy it exactly, including `?sslmode=require` — Neon
+  refuses connections without TLS, and dropping the query string turns into a
+  confusing certificate error rather than a clear one.
+
+You do **not** need to change `postgresql://` to anything. The app rewrites the
+scheme itself (`app/config.py`, `normalise_database_url`).
+
+**2. Make the web service — Render.**
+
+- Sign up at [render.com](https://render.com) with your GitHub account.
+- **New → Web Service**, and pick your `mrp-tracker` repository.
+- Render reads `render.yaml` from the repo, so runtime, health check and plan
+  are already set. Confirm **Instance Type: Free**.
+- Under Environment, set **`DATABASE_URL`** to the Neon string from step 1.
+  `INGEST_TOKEN` is generated for you — open the Environment tab after the first
+  deploy and copy its value.
+- **Create Web Service.** The first build takes several minutes; it is building
+  the Docker image, dashboard and all.
+
+**3. Check it.**
+
+Your URL is `https://<service-name>.onrender.com`.
+
+- `https://<your-service>.onrender.com/health` → `{"status":"ok"}`
+- `https://<your-service>.onrender.com/` → the dashboard, empty
+- `https://<your-service>.onrender.com/privacy.html` → the privacy policy
+
+**4. Point the extension at it.**
+
+Extension icon → Settings:
+- **Tracker API address**: your `https://…onrender.com` URL, no trailing slash
+- **Access token**: the generated `INGEST_TOKEN` from Render
+- **Dashboard address**: the same URL
+- Save, and accept Chrome's permission prompt for that host.
+
+### What sleeping actually means for you
+
+The free service spins down after 15 minutes of no traffic, and takes about a
+minute to wake. So the first product page you open after a quiet afternoon will
+probably fail to record.
+
+That is less bad than it sounds, by design: a failed snapshot is **not** marked
+as seen, so it retries on your next visit rather than being lost for six hours.
+You lose the occasional first-visit-of-the-day reading, not the history.
+
+If it bothers you, opening the dashboard before you start shopping wakes the
+service. Do not set up an external pinger to keep it awake — that burns your 750
+free instance-hours a month on nothing, and the hours are what the free tier
+actually meters.
+
+### Backups
+
+Neon's free plan is 0.5 GB, which is far more than this project will produce,
+and it keeps your data while idle rather than deleting it. Still worth a copy
+now and then:
+
+```bash
+pg_dump "postgresql://…your Neon string…" | gzip > mrp-$(date +%F).sql.gz
+```
+
+## Option B — Fly.io: fewest steps, but asks for a card
 
 One machine, one volume, SQLite. It sleeps between snapshots and wakes on the
 next request, which suits a tracker fed by one person's browsing.
@@ -44,7 +116,7 @@ picked, and `primary_region` to whichever region is nearest you.
 Backups: `fly ssh console -C "cat /data/mrp.db" > mrp-backup.db`, or take a
 volume snapshot. Do this before any upgrade that changes the schema.
 
-## Option B — a VPS with Docker Compose and Postgres
+## Option C — a VPS with Docker Compose and Postgres
 
 Worth it once more than one browser is writing, or when you would rather back up
 with `pg_dump` than copy a file.
@@ -71,14 +143,13 @@ page.
 
 Backups: `docker compose exec db pg_dump -U mrp mrp | gzip > mrp-$(date +%F).sql.gz`.
 
-## Option C — Railway, Render, or anything that runs a Dockerfile
+## Option D — Railway, or anything else that runs a Dockerfile
 
 The image needs nothing unusual: build the repo root's `Dockerfile`, expose
-8000, set `DATABASE_URL` and `INGEST_TOKEN`. Attach a managed Postgres and use
-its connection string, replacing the `postgresql://` prefix with
-`postgresql+psycopg://`. If you use the built-in SQLite instead, attach a
-persistent disk at `/data` — without one, every deploy silently starts the
-price history over.
+8000, set `DATABASE_URL` and `INGEST_TOKEN`. Attach a managed Postgres and paste
+its connection string as-is — the app adds the driver to the scheme itself. If
+you use the built-in SQLite instead, attach a persistent disk at `/data`;
+without one, every deploy silently starts the price history over.
 
 ## Pointing the extension at it
 
@@ -108,3 +179,4 @@ Settings does not match the server's.
 - **Schema changes.** Tables are created on startup; there are no migrations
   yet. Back up before pulling a change that touches `models.py`, and add
   Alembic the first time the schema has to change under data you care about.
+

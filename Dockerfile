@@ -36,9 +36,17 @@ ENV DATABASE_URL=sqlite:////data/mrp.db
 EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).status == 200 else 1)"
+    CMD python -c "import os,urllib.request,sys; port=os.environ.get('PORT','8000'); sys.exit(0 if urllib.request.urlopen(f'http://127.0.0.1:{port}/health', timeout=4).status == 200 else 1)"
 
-# One worker on purpose: the rate limiter keeps its counters in memory, so a
+# Listen on $PORT when the platform sets one. Render, Railway, Heroku and Cloud
+# Run all pick a port and route to it; a container that hard-codes 8000 comes up
+# healthy, reports "deployed", and then answers nothing — the traffic is going
+# somewhere it is not listening. Falls back to 8000 for Fly, Compose and local
+# runs, which set no PORT.
+#
+# Shell form on purpose: the exec form does not expand variables.
+#
+# One worker on purpose too: the rate limiter keeps its counters in memory, so a
 # second worker would quietly double everyone's allowance. Move the counters to
 # Redis before scaling this up.
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+CMD uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1

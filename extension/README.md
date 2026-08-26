@@ -48,11 +48,13 @@ popup. **A silent null is the failure mode worth designing against** — a
 scraper that quietly logs nothing looks healthy for months — so the popup says
 plainly when a field could not be read, or had to be guessed from the layout.
 
-Flipkart's selectors were checked against a live product page on 2026-08-25; its
-class names are build hashes (`_1psv1ze93`) that change on every deploy, which is
-why the state comes first. Amazon.in's `.a-price`/`.a-offscreen` and Myntra's
-`.pdp-*` selectors follow long-standing patterns but were not verifiable from the
-build environment — open one product page per retailer and check the popup.
+All three retailers were confirmed working against live product pages on
+2026-08-26. Flipkart's markup was inspected during development as well: its class
+names are build hashes (`_1psv1ze93`) that change on every deploy, which is why
+the embedded state comes first for that retailer.
+
+Treat that as a snapshot rather than a guarantee. When a retailer does change,
+the popup is what tells you — check it after any run of suspiciously quiet days.
 
 ### Adding a retailer
 

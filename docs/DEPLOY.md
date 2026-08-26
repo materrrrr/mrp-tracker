@@ -173,6 +173,12 @@ Settings does not match the server's.
 - **Keep one worker.** The rate limiter holds its counters in memory, so a
   second worker quietly doubles everyone's allowance. The `Dockerfile` pins
   `--workers 1`; move the counters to Redis before changing that.
+- **If anyone but you writes to it**, you are holding data about other people,
+  and the arrangement this project assumes — one tracker per person — stops
+  applying. The extension's settings page can already erase a browser's link to
+  its snapshots (`DELETE /api/install/{id}`), but consent, a contact to complain
+  to, and a retention decision are yours to add. Much simpler to have each person
+  run their own.
 - **Watch the popup, not the logs.** The self-test is what tells you a retailer
   has changed its markup. A tracker that is up and receiving nothing looks
   exactly like a tracker that is working.

@@ -10,7 +10,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import NamedTuple, Sequence
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -24,6 +24,12 @@ class ProductSummary(NamedTuple):
     latest_price: Decimal | None
     latest_mrp: Decimal | None
     last_seen_at: datetime | None
+
+
+class InstallSummary(NamedTuple):
+    snapshot_count: int
+    first_at: datetime | None
+    last_at: datetime | None
 
 
 def find_product(session: Session, retailer: str, external_id: str) -> Product | None:
@@ -202,6 +208,43 @@ def search_products(
     stmt = stmt.order_by(Product.updated_at.desc(), Product.id.desc()).limit(limit).offset(offset)
     products = list(session.scalars(stmt))
     return summarise(session, products)
+
+
+def summarise_install(session: Session, install_id: str) -> InstallSummary:
+    """What this tracker holds that is linked to one install id."""
+    count, first_at, last_at = session.execute(
+        select(
+            func.count(PriceSnapshot.id),
+            func.min(PriceSnapshot.captured_at),
+            func.max(PriceSnapshot.captured_at),
+        ).where(PriceSnapshot.install_id == install_id)
+    ).one()
+    return InstallSummary(int(count or 0), first_at, last_at)
+
+
+def forget_install(session: Session, install_id: str) -> int:
+    """Unlink every snapshot from this install, keeping the prices themselves.
+
+    This is the one place in the codebase that writes to an existing snapshot
+    row, and it is deliberately narrow: it clears ``install_id`` and touches no
+    other column. The measurements are never altered, so the append-only promise
+    the verdict logic depends on still holds.
+
+    Erasing the identifier rather than the rows is the right trade on both
+    sides. A price observation is a fact about a product, not about a person —
+    other people's verdicts are computed from these rows, and deleting them
+    would corrupt a shared history to remove data that is not personal once it
+    is unlinked. Afterwards nothing in the database associates any of it with a
+    browser.
+
+    Returns the number of snapshots unlinked.
+    """
+    result = session.execute(
+        update(PriceSnapshot)
+        .where(PriceSnapshot.install_id == install_id)
+        .values(install_id=None)
+    )
+    return int(result.rowcount or 0)
 
 
 def recent_products(session: Session, limit: int = 12) -> list[ProductSummary]:

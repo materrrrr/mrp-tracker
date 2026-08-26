@@ -236,3 +236,56 @@ test('a rejected token is reported in words, not as a bare status code', async (
   assert.match(result.detail, /access token/);
   assert.match(worker.store.stats.lastError, /Settings/);
 });
+
+test('erasing server data calls DELETE for this install id, with the token', async () => {
+  const worker = loadWorker();
+  await worker.send({
+    type: 'REAL_MRP_SET_SETTINGS',
+    settings: { apiBase: 'https://mrp.example.org', ingestToken: 's3cret' }
+  });
+  await worker.send({ type: 'REAL_MRP_SNAPSHOT', snapshot: { ...SNAPSHOT } });
+
+  worker.setResponse({ ok: true, status: 200, body: { snapshots_unlinked: 4 } });
+  const result = await worker.send({ type: 'REAL_MRP_FORGET_SERVER' });
+
+  const call = worker.calls[worker.calls.length - 1];
+  assert.equal(call.options.method, 'DELETE');
+  assert.equal(
+    call.url,
+    'https://mrp.example.org/api/install/00000000-1111-2222-3333-444444444444'
+  );
+  assert.equal(call.options.headers['X-Ingest-Token'], 's3cret');
+  assert.equal(result.status, 'ok');
+  assert.equal(result.unlinked, 4);
+});
+
+test('erasing server data says so plainly when there is no install id yet', async () => {
+  const worker = loadWorker();
+  const result = await worker.send({ type: 'REAL_MRP_FORGET_SERVER' });
+
+  assert.equal(result.status, 'nothing');
+  // No install id means nothing was ever sent, so nothing should be requested.
+  assert.equal(worker.calls.length, 0);
+});
+
+test('a rejected erasure names the token rather than an HTTP code', async () => {
+  const worker = loadWorker();
+  await worker.send({ type: 'REAL_MRP_SNAPSHOT', snapshot: { ...SNAPSHOT } });
+
+  worker.setResponse({ ok: false, status: 401, body: {} });
+  const result = await worker.send({ type: 'REAL_MRP_FORGET_SERVER' });
+
+  assert.equal(result.status, 'error');
+  assert.match(result.detail, /access token/);
+});
+
+test('an unreachable tracker does not report a successful erasure', async () => {
+  const worker = loadWorker();
+  await worker.send({ type: 'REAL_MRP_SNAPSHOT', snapshot: { ...SNAPSHOT } });
+
+  worker.setResponse(new Error('Failed to fetch'));
+  const result = await worker.send({ type: 'REAL_MRP_FORGET_SERVER' });
+
+  assert.equal(result.status, 'error');
+  assert.match(result.detail, /Failed to fetch/);
+});

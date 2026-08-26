@@ -19,6 +19,8 @@ from .models import Product
 from .ratelimit import SlidingWindowLimiter
 from .schemas import (
     HistoryOut,
+    InstallDataOut,
+    InstallForgottenOut,
     PriceLogIn,
     PriceLogOut,
     ProductOut,
@@ -50,7 +52,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
     allow_credentials=False,
-    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
     allow_headers=["*"],
 )
 
@@ -104,6 +106,24 @@ def _client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
+def _spend_ip_allowance(request: Request, *, noun: str = "snapshots") -> None:
+    decision = ip_limiter.check(_client_ip(request))
+    if not decision.allowed:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Too many {noun} from this address; try again later.",
+            headers={"Retry-After": str(decision.retry_after)},
+        )
+
+
+def _install_key(install_id: str) -> str:
+    """Normalise an install id the same way the ingest path stores one."""
+    key = install_id.strip()[:64]
+    if not key:
+        raise HTTPException(status_code=422, detail="An install id is required")
+    return key
+
+
 def _verdict_out(product_id: int, snapshots) -> VerdictOut:
     result = compute_verdict(snapshots)
     return VerdictOut(
@@ -151,13 +171,7 @@ def price_log(
     _check_ingest_token(x_ingest_token)
     install_id = (x_install_id or "").strip()[:64] or None
 
-    ip_decision = ip_limiter.check(_client_ip(request))
-    if not ip_decision.allowed:
-        raise HTTPException(
-            status_code=429,
-            detail="Too many snapshots from this address; try again later.",
-            headers={"Retry-After": str(ip_decision.retry_after)},
-        )
+    _spend_ip_allowance(request)
     if install_id:
         decision = install_limiter.check(install_id)
         if not decision.allowed:
@@ -288,6 +302,75 @@ def lookup(
         product=_product_out(crud.summarise(session, [product])[0]),
         series=[SnapshotOut.model_validate(s) for s in snapshots],
         verdict=_verdict_out(product.id, snapshots),
+    )
+
+
+# -------------------------------------------------------------- your own data
+#
+# The install id is the only field in this database that points at a browser
+# rather than at a product, so these two routes are the whole of "what do you
+# hold about me" and "stop holding it". Both require the ingest token when one
+# is configured: they concern one person's data, and on a tracker shared by a
+# household or a group everyone who writes already has the token.
+
+
+@app.get(
+    "/api/install/{install_id}",
+    response_model=InstallDataOut,
+    tags=["privacy"],
+    summary="What this tracker holds against one install id",
+)
+def install_data(
+    install_id: str,
+    request: Request,
+    session: Session = Depends(get_session),
+    x_ingest_token: str | None = Header(default=None),
+) -> InstallDataOut:
+    _check_ingest_token(x_ingest_token)
+    key = _install_key(install_id)
+    _spend_ip_allowance(request, noun="requests")
+    summary = crud.summarise_install(session, key)
+    return InstallDataOut(
+        install_id=key,
+        snapshot_count=summary.snapshot_count,
+        first_snapshot_at=summary.first_at,
+        last_snapshot_at=summary.last_at,
+    )
+
+
+@app.delete(
+    "/api/install/{install_id}",
+    response_model=InstallForgottenOut,
+    tags=["privacy"],
+    summary="Erase the link between one browser and its snapshots",
+)
+def forget_install(
+    install_id: str,
+    request: Request,
+    session: Session = Depends(get_session),
+    x_ingest_token: str | None = Header(default=None),
+) -> InstallForgottenOut:
+    """Forget which browser recorded which prices.
+
+    The prices stay. What is erased is the only thing tying them to whoever sent
+    them — see ``crud.forget_install`` for why that is the right cut. Calling
+    this twice is harmless; the second call simply finds nothing left to unlink.
+    """
+    _check_ingest_token(x_ingest_token)
+    key = _install_key(install_id)
+    _spend_ip_allowance(request, noun="requests")
+
+    unlinked = crud.forget_install(session, key)
+    session.commit()
+
+    return InstallForgottenOut(
+        install_id=key,
+        snapshots_unlinked=unlinked,
+        detail=(
+            f"{unlinked} snapshot(s) are no longer linked to this install id. "
+            "The prices themselves are kept, because they describe products "
+            "rather than people, and other verdicts are computed from them."
+        ),
     )
 
 

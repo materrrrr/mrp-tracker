@@ -16,6 +16,7 @@
     enabled: document.getElementById('enabled')
   };
   var statusEl = document.getElementById('status');
+  var dataStatusEl = document.getElementById('data-status');
 
   function send(message) {
     return new Promise(function (resolve) {
@@ -34,6 +35,12 @@
         statusEl.textContent = '';
       }, 2500);
     }
+  }
+
+  /** Erasure results are worth reading, so they stay put rather than fading. */
+  function sayData(text, isError) {
+    dataStatusEl.textContent = text;
+    dataStatusEl.style.color = isError ? 'var(--bad)' : 'var(--muted)';
   }
 
   function isLocal(origin) {
@@ -93,11 +100,39 @@
     say('Saved.');
   });
 
+  document.getElementById('forget').addEventListener('click', async function () {
+    if (
+      !window.confirm(
+        'Ask the tracker to unlink every snapshot this browser has sent?\n\n' +
+          'The prices stay in the history. Only the connection to this browser is erased, ' +
+          'and it cannot be undone.'
+      )
+    ) {
+      return;
+    }
+
+    sayData('Asking the tracker…');
+    var result = await send({ type: 'REAL_MRP_FORGET_SERVER' });
+
+    if (!result || result.status === 'error') {
+      return sayData('Could not erase it: ' + ((result && result.detail) || 'no reply'), true);
+    }
+    if (result.status === 'nothing') {
+      return sayData(result.detail);
+    }
+    sayData(
+      result.unlinked +
+        ' snapshot' +
+        (result.unlinked === 1 ? '' : 's') +
+        ' no longer linked to this browser.'
+    );
+  });
+
   document.getElementById('clear').addEventListener('click', async function () {
     if (!window.confirm('Delete the install id, settings and recent-product record kept in this browser?')) return;
     await send({ type: 'REAL_MRP_CLEAR_LOCAL' });
     await load();
-    say('Local data cleared.');
+    sayData('Local data cleared. A new install id is generated on the next snapshot.');
   });
 
   load();

@@ -195,6 +195,26 @@ export default function App() {
           )}
         </main>
       </div>
+
+      <footer className="disclaimer muted">
+        <p>
+          <strong>Independent tool.</strong> Real MRP is not affiliated with, endorsed by, or
+          connected to Flipkart, Myntra, Amazon or any retailer. Product names and trade marks
+          belong to their owners.
+        </p>
+        <p>
+          Every figure here is an observation recorded by the extension from a page someone opened,
+          not a feed from the retailer. Readings can be missing, stale, or wrong where a site has
+          changed its layout, and a verdict is a reason to look closer rather than a statement of
+          fact. Check the retailer's own page before buying.
+        </p>
+        <p>
+          <a href="/privacy.html">Privacy policy</a> ·{' '}
+          <a href="https://github.com/materrrrr/mrp-tracker" target="_blank" rel="noreferrer noopener">
+            source code
+          </a>
+        </p>
+      </footer>
     </div>
   );
 }

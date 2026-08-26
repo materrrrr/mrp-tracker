@@ -183,3 +183,22 @@ class ProductStoryOut(BaseModel):
     product: ProductOut
     series: list[SnapshotOut]
     verdict: VerdictOut
+
+
+class InstallDataOut(BaseModel):
+    """Everything the tracker holds that is linked to one install id.
+
+    Deliberately short, because there is deliberately little: the install id is
+    stamped on snapshots for rate limiting and nothing else is keyed by it.
+    """
+
+    install_id: str
+    snapshot_count: int
+    first_snapshot_at: UtcDateTime | None = None
+    last_snapshot_at: UtcDateTime | None = None
+
+
+class InstallForgottenOut(BaseModel):
+    install_id: str
+    snapshots_unlinked: int
+    detail: str
